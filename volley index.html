@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sport Rules Portal — Court & Net Sizes</title>
+  <meta name="description" content="Simple portal listing rules, court and net sizes for common sports." />
+  <style>
+    :root{
+      --bg:#f6f9fc; --card:#ffffff; --accent:#1e88e5; --muted:#6b7280; --glass: rgba(255,255,255,0.6);
+      --maxw:1100px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#f8fbff, var(--bg)); color:#0f172a}
+    .wrap{max-width:var(--maxw);margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    .logo{display:flex;flex-direction:column;line-height:1}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:4px 0 0;color:var(--muted);font-size:14px}
+    nav{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:600;border:none;cursor:pointer}
+    .search-bar{margin:18px 0;display:flex;gap:8px}
+    .search-bar input[type=text]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #e6eef9;background:white}
+    .filters{display:flex;gap:8px;align-items:center}
+    main{display:grid;grid-template-columns:1fr;gap:18px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(25,37,60,0.06);display:flex;flex-direction:column;overflow:hidden}
+    .card img{width:100%;height:150px;object-fit:cover;border-radius:8px}
+    .card h3{margin:10px 0 6px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+    .chip{padding:6px 8px;border-radius:999px;background:#eef6ff;color:var(--accent);font-weight:600}
+    footer{margin-top:30px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.55);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{background:var(--card);border-radius:12px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:18px}
+    .modal .row{display:grid;grid-template-columns:1fr 300px;gap:16px}
+    .sizes table{width:100%;border-collapse:collapse}
+    .sizes th,.sizes td{padding:8px;border-bottom:1px solid #eef4fb;text-align:left}
+    .close{float:right;border:none;background:transparent;font-size:18px;cursor:pointer}
+
+    /* responsive */
+    @media (max-width:760px){
+      .modal .row{grid-template-columns:1fr}
+      .card img{height:120px}
+    }
+
+    /* little utilities */
+    .small{font-size:13px;color:var(--muted)}
+    .muted{color:var(--muted)}
+    .center{display:flex;align-items:center;justify-content:center}
+    .print-only{display:none}
+    @media print{.print-only{display:block}.no-print{display:none}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <h1>Sports Rules Portal</h1>
+        <p class="lead">Find official rules, court & net sizes, and quick reference guides for popular racket & net sports.</p>
+      </div>
+      <div style="margin-left:auto" class="no-print">
+        <button class="btn" onclick="openAll()">Show All Sports</button>
+      </div>
+    </header>
+
+    <div class="search-bar">
+      <input id="search" type="text" placeholder="Search sport, e.g. tennis, net height, court size..." oninput="renderCards()"/>
+      <div class="filters">
+        <select id="categoryFilter" onchange="renderCards()">
+          <option value="all">All sports</option>
+          <option value="racket">Racket / net sports</option>
+          <option value="team">Team net sports</option>
+        </select>
+        <button class="btn" onclick="print()">Print</button>
+      </div>
+    </div>
+
+    <main>
+      <section class="grid" id="cards">
+        <!-- cards injected by JS -->
+      </section>
+
+      <div style="margin-top:10px;color:var(--muted);font-size:13px">Click a card for full details. Values shown are commonly used official dimensions — always consult your sport's federation for competition-level specifics.</div>
+
+    </main>
+
+    <footer class="no-print">© Sports Rules Portal — built for quick reference</footer>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="close" onclick="closeModal()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const sports = [
+      {
+        id:'tennis',
+        title:'Tennis',
+        category:'racket',
+        image:'https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1200&q=60',
+        summary:'Court & net sizes for singles and doubles, plus key rules overview.',
+        rules:`<ul><li>Scoring uses points/games/sets; advantages and tie-break rules depend on competition.</li>
+                <li>Serve must land in diagonal service box; two attempts allowed.</li></ul>`,
+        sizes:[
+          ['Court (Singles)','23.77 m × 8.23 m (78 ft × 27 ft)'],
+          ['Court (Doubles)','23.77 m × 10.97 m (78 ft × 36 ft)'],
+          ['Net height (center)','0.914 m (3 ft)'],
+          ['Net height (posts)','1.07 m (3 ft 6 in)']
+        ]
+      },
+      {
+        id:'badminton',
+        title:'Badminton',
+        category:'racket',
+        image:'https://images.unsplash.com/photo-1596496059150-24a7b2b9f7f3?auto=format&fit=crop&w=1200&q=60',
+        summary:'Court dimensions for singles & doubles, net height and basic play rules.',
+        rules:`<ul><li>Match typically best of three games to 21 points (rally scoring).</li>
+                <li>Serve must be diagonal; height/position rules differ by singles/doubles.</li></ul>`,
+        sizes:[
+          ['Court (Singles)','13.4 m × 5.18 m (44 ft × 17 ft)'],
+          ['Court (Doubles)','13.4 m × 6.1 m (44 ft × 20 ft)'],
+          ['Net height (center)','1.524 m (5 ft)']
+        ]
+      },
+      {
+        id:'volleyball',
+        title:'Volleyball',
+        category:'team',
+        image:'https://images.unsplash.com/photo-1560347876-aeef00ee58a1?auto=format&fit=crop&w=1200&q=60',
+        summary:'Court size for indoor volleyball, net heights for men/women, and basic match rules.',
+        rules:`<ul><li>Teams of six; rally point scoring to 25 points (must win by 2).</li>
+                <li>Net crossing and blocking rules vary between genders and levels.</li></ul>`,
+        sizes:[
+          ['Court','18 m × 9 m (59 ft × 29.5 ft)'],
+          ['Net height (men)','2.43 m (7 ft 11 5/8 in)'],
+          ['Net height (women)','2.24 m (7 ft 4 1/8 in)']
+        ]
+      },
+      {
+        id:'table-tennis',
+        title:'Table Tennis',
+        category:'racket',
+        image:'https://images.unsplash.com/photo-1558981403-c67a5a2f6f50?auto=format&fit=crop&w=1200&q=60',
+        summary:'Table dimensions, net height, and basic play notes.',
+        rules:`<ul><li>Matches are often best of odd games to 11 points (win by 2).</li>
+                <li>Service must be visible and thrown at least 16 cm in the air before strike.</li></ul>`,
+        sizes:[
+          ['Table','2.74 m × 1.525 m (9 ft × 5 ft)'],
+          ['Net height','15.25 cm (6 in)']
+        ]
+      }
+    ];
+
+    // render cards
+    function renderCards(){
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const cat = document.getElementById('categoryFilter').value;
+      const container = document.getElementById('cards');
+      container.innerHTML='';
+      const filtered = sports.filter(s=>{
+        if(cat!=='all'){
+          if(cat==='racket' && s.category!=='racket') return false;
+          if(cat==='team' && s.category!=='team') return false;
+        }
+        if(!q) return true;
+        const hay=[s.title, s.summary, s.id, ...s.sizes.flat()].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+      if(filtered.length===0){
+        container.innerHTML='<div style="grid-column:1/-1;padding:30px;background:linear-gradient(90deg,#fff,#fbfdff);border-radius:12px;text-align:center;color:var(--muted)">No sports found — try a different keyword.</div>';
+        return;
+      }
+      for(const s of filtered){
+        const card = document.createElement('article');
+        card.className='card';
+        card.innerHTML=`
+          <img src="${s.image}" alt="${s.title} image">
+          <h3>${s.title}</h3>
+          <p class="small">${s.summary}</p>
+          <div class="meta">
+            <span class="chip">${s.category==='racket'? 'Racket/Net' : 'Team Net'}</span>
+            <div style="display:flex;gap:8px">
+              <button class="btn" onclick="openModal('${s.id}')">Details</button>
+              <button class="small" onclick="copyReference('${s.id}',event)">Copy ref</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      }
+    }
+
+    function openModal(id){
+      const s = sports.find(x=>x.id===id);
+      const container = document.getElementById('modalContent');
+      container.innerHTML = `
+        <h2 id="modalTitle">${s.title}</h2>
+        <div class="row">
+          <div>
+            <img src="${s.image}" alt="${s.title} image" style="width:100%;height:220px;object-fit:cover;border-radius:8px;margin-bottom:10px">
+            <h4>Overview</h4>
+            <div class="small">${s.summary}</div>
+            <div style="margin-top:10px">${s.rules}</div>
+          </div>
+          <aside>
+            <div style="background:var(--glass);padding:12px;border-radius:8px;margin-bottom:10px">
+              <strong>Quick sizes</strong>
+              <div class="sizes" style="margin-top:8px">
+                <table>
+                  <tbody>
+                    ${s.sizes.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" onclick="printSection('${s.id}')">Print this</button>
+              <button class="small" onclick="downloadPNG('${s.image}','${s.title}')">Download image</button>
+            </div>
+          </aside>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').style.display='flex';
+      // focus trap basic
+      document.querySelector('.modal').scrollTop=0;
+    }
+    function closeModal(){document.getElementById('modalBackdrop').style.display='none'}
+
+    function printSection(id){
+      const s = sports.find(x=>x.id===id);
+      const w = window.open('','_blank');
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${s.title} — Print</title><style>body{font-family:Arial;padding:20px;color:#0f172a}h1{margin-top:0}table{border-collapse:collapse;width:100%}th,td{padding:8px;border:1px solid #ddd;text-align:left}</style></head><body><h1>${s.title}</h1><img src="${s.image}" style="max-width:100%;height:auto"><h2>Sizes</h2><table>${s.sizes.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table><h2>Rules</h2>${s.rules}<p style="color:#666;font-size:12px">Source: quick reference — verify with official federation for competition rules.</p></body></html>`;
+      w.document.write(html); w.document.close();
+      w.print();
+    }
+
+    function copyReference(id,event){
+      event.stopPropagation();
+      const s = sports.find(x=>x.id===id);
+      navigator.clipboard?.writeText(`${s.title} — quick ref`).then(()=>{
+        alert('Copied: '+s.title);
+      },()=>{alert('Copy failed; select and copy manually.')});
+    }
+
+    function downloadPNG(url,title){
+      // simple image download
+      const a=document.createElement('a');a.href=url;a.download=title+'.jpg';document.body.appendChild(a);a.click();a.remove();
+    }
+
+    function openAll(){
+      document.getElementById('search').value='';document.getElementById('categoryFilter').value='all';renderCards();
+    }
+
+    // initial render
+    renderCards();
+
+    // accessibility: close modal on Esc
+    document.addEventListener('keydown',e=>{if(e.key==='Escape') closeModal()});
+  </script>
+</body>
+</html>
